@@ -39,8 +39,22 @@
   .foto { position: relative; display: block; aspect-ratio: 4 / 5; background: #EFE8DF; }
   .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .sem-foto { width: 100%; height: 100%; display: grid; place-items: center; font-size: 56px; }
-  .num { position: absolute; top: 10px; left: 10px; background: var(--texto); color: #fff; font-weight: 900;
-         font-size: 13px; padding: 5px 10px; border-radius: 999px; }
+  .etiqueta { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); background: var(--texto);
+              color: #fff; font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 999px;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .busca { position: sticky; top: 0; z-index: 5; background: var(--fundo); padding: 10px 14px 12px; }
+  .busca-caixa { max-width: 560px; margin: 0 auto; position: relative; }
+  .busca input { width: 100%; font: inherit; font-size: 16px; font-weight: 500; color: var(--texto);
+                 padding: 14px 44px 14px 46px; border: 2px solid var(--texto); border-radius: 999px;
+                 background: #fff; outline: none; -webkit-appearance: none; appearance: none; }
+  .busca input:focus { border-color: var(--acento); box-shadow: 0 0 0 4px rgba(238,77,45,.15); }
+  .busca input::-webkit-search-cancel-button { display: none; }
+  .lupa { position: absolute; left: 17px; top: 50%; transform: translateY(-50%); font-size: 17px; pointer-events: none; }
+  .limpar { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: #EFE8DF;
+            width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; color: var(--texto); }
+  .limpar[hidden] { display: none; }
+  .contagem { text-align: center; font-size: 13px; color: var(--suave); margin-top: 8px; min-height: 18px; }
+  .card[hidden] { display: none; }
   .novo { position: absolute; top: 10px; right: 10px; background: var(--destaque); color: var(--texto);
           font-weight: 900; font-size: 11px; padding: 5px 9px; border-radius: 999px; letter-spacing: .5px; }
   .info { padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
@@ -61,12 +75,21 @@
     <h1>Achados Casa</h1>
     <p class="sub">Achadinhos que resolvem a bagunça da casa 🏠</p>
     <nav class="redes"><a href="https://www.instagram.com/achadoscasa.oficial147/" target="_blank" rel="noopener">Instagram</a><a href="https://www.youtube.com/@achadoscasaofc" target="_blank" rel="noopener">YouTube</a></nav>
-    <span class="dica">Viu no vídeo? Procure o número do produto 👇</span>
+    <span class="dica">Viu no vídeo? Busque pelo nome do produto 👇</span>
   </header>
-  <main>
-      <article class="card" id="p2">
+  <div class="busca" role="search">
+    <div class="busca-caixa">
+      <span class="lupa" aria-hidden="true">🔎</span>
+      <input id="q" type="search" placeholder="Ex.: potes de vidro" aria-label="Buscar achadinho pelo nome"
+             autocomplete="off" enterkeyhint="search">
+      <button class="limpar" id="limpar" type="button" aria-label="Limpar busca" hidden>✕</button>
+    </div>
+    <p class="contagem" id="contagem" aria-live="polite"></p>
+  </div>
+  <main id="lista">
+      <article class="card" id="potes-vidro" data-busca="potes de vidro kit potes de vidro hermeticos organizadores de cozinha acabar com potes de plastico manchados, vazando na bolsa ou baguncando a geladeira e o armario ">
         <a class="foto" href="https://s.shopee.com.br/9pgVFPTtZZ" target="_blank" rel="nofollow sponsored noopener">
-          <img src="img/potes-vidro.jpg?v=1796768472" alt="Kit Potes de Vidro Herméticos Organizadores de Cozinha" loading="lazy" width="720" height="900"><span class="num">#2</span><span class="novo">NOVO</span>
+          <img src="img/potes-vidro.jpg?v=1796769713" alt="Kit Potes de Vidro Herméticos Organizadores de Cozinha" loading="lazy" width="720" height="900"><span class="etiqueta">Potes de Vidro</span><span class="novo">NOVO</span>
         </a>
         <div class="info">
           <h2>Kit Potes de Vidro Herméticos Organizadores de Cozinha</h2>
@@ -74,7 +97,34 @@
           <a class="botao" href="https://s.shopee.com.br/9pgVFPTtZZ" target="_blank" rel="nofollow sponsored noopener">Ver na Shopee 🛒</a>
         </div>
       </article>
+    <p class="vazio" id="nada" hidden>Não achei esse achadinho 😕 Tente outra palavra, tipo “geladeira” ou “pote”.</p>
   </main>
+  <script>
+  (function () {
+    var q = document.getElementById("q"), limpar = document.getElementById("limpar");
+    var cont = document.getElementById("contagem"), nada = document.getElementById("nada");
+    var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+    function norm(t) { return (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+    function filtrar() {
+      var termos = norm(q.value).split(/\s+/).filter(function (t) { return t.length > 1; });
+      var achados = 0;
+      cards.forEach(function (c) {
+        var txt = c.getAttribute("data-busca");
+        var ok = termos.every(function (t) { return txt.indexOf(t) >= 0 || (t.length > 3 && txt.indexOf(t.replace(/s$/, "")) >= 0); });
+        c.hidden = !ok; if (ok) achados++;
+      });
+      limpar.hidden = !q.value;
+      nada.hidden = achados > 0 || !cards.length;
+      cont.textContent = termos.length ? (achados + (achados === 1 ? " achadinho encontrado" : " achadinhos encontrados")) : "";
+    }
+    q.addEventListener("input", filtrar);
+    q.addEventListener("keydown", function (ev) { if (ev.key === "Enter") q.blur(); });
+    limpar.addEventListener("click", function () { q.value = ""; filtrar(); q.focus(); });
+    var inicial = new URLSearchParams(location.search).get("busca");
+    if (inicial) { q.value = inicial; }
+    filtrar();
+  })();
+  </script>
   <footer>
     Links de afiliado: posso receber uma comissão pelas compras feitas por eles, sem nenhum custo extra para você.
     Preços e estoque são definidos pela Shopee.<br>Atualizado em 08/12/2026.
